@@ -1,0 +1,423 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Food Waste Management System</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+  /* Layout: single-column dashboard. Status banner first, then summary tiles, trend chart, inputs, full log. */
+  :root {
+    --bg: #f4f7f5;
+    --card: #ffffff;
+    --fg: #18221c;
+    --muted: #5c6d63;
+    --border: #dce5df;
+    --accent: #0f766e;
+    --on-accent: #ffffff;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --ok-line: #86efac;
+    --warn: #b91c1c;
+    --warn-bg: #fee2e2;
+    --on-warn: #ffffff;
+    --slate: #475569;
+    --on-slate: #ffffff;
+    --grid: #e6ede8;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1512;
+      --card: #16201b;
+      --fg: #e6efe9;
+      --muted: #93a69b;
+      --border: #263229;
+      --accent: #2dd4bf;
+      --on-accent: #04201c;
+      --ok: #4ade80;
+      --ok-bg: #12301f;
+      --ok-line: #1f5a37;
+      --warn: #f87171;
+      --warn-bg: #3a1717;
+      --on-warn: #2a0a0a;
+      --slate: #334155;
+      --on-slate: #e2e8f0;
+      --grid: #223029;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1512;
+    --card: #16201b;
+    --fg: #e6efe9;
+    --muted: #93a69b;
+    --border: #263229;
+    --accent: #2dd4bf;
+    --on-accent: #04201c;
+    --ok: #4ade80;
+    --ok-bg: #12301f;
+    --ok-line: #1f5a37;
+    --warn: #f87171;
+    --warn-bg: #3a1717;
+    --on-warn: #2a0a0a;
+    --slate: #334155;
+    --on-slate: #e2e8f0;
+    --grid: #223029;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+    padding-block: 24px 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+  header h1 { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+  .banner { border-radius: 12px; padding: 14px 18px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .banner.ok { background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok); }
+  .banner.warn { background: var(--warn-bg); border: 2px solid var(--warn); color: var(--warn); font-weight: 600; }
+  .banner span { min-width: 0; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; min-width: 0; }
+  .tile .label { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+  .tile .value { font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .tile .value.danger { color: var(--warn); }
+
+  .card h2 { font-family: var(--font-display); font-size: 1.05rem; margin: 0; }
+  .hint { font-size: 0.82rem; color: var(--muted); margin: 6px 0 0; }
+  .msg { font-size: 0.84rem; margin: 8px 0 0; min-height: 1.2em; color: var(--warn); }
+
+  .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  input {
+    flex: 1; min-width: 120px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font: inherit; background: var(--bg); color: var(--fg);
+  }
+  button {
+    padding: 10px 14px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent);
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button:hover { opacity: 0.9; }
+  button.slate { background: var(--slate); color: var(--on-slate); }
+  button.danger { background: var(--warn); color: var(--on-warn); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .head .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; }
+  .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .tag { margin-left: 8px; font-size: 0.72rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px; }
+  .empty { color: var(--muted); padding: 18px 0 4px; }
+
+  svg.chart { width: 100%; height: auto; display: block; margin-top: 10px; }
+  .chart text { fill: var(--muted); font-family: var(--font-body); font-size: 11px; }
+  .chart .gridline { stroke: var(--grid); stroke-width: 1; }
+  .chart .bar-ok { fill: var(--accent); }
+  .chart .bar-warn { fill: var(--warn); }
+  .chart .limit { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+  .chart .limit-label { fill: var(--warn); font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Food Waste Management System</h1>
+    <p>ECE IoT project. Log wasted food in grams, set a limit, and get a warning on screen when a reading goes over it.</p>
+  </header>
+
+  <div id="banner" class="banner ok" role="status" aria-live="polite">
+    <span id="bannerText">System normal. Current food waste is within the limit.</span>
+    <button id="dismissBtn" class="danger" type="button" hidden>Dismiss</button>
+  </div>
+
+  <div class="tiles">
+    <div class="card tile"><div class="label">Latest reading</div><div id="latest" class="value">0 g</div></div>
+    <div class="card tile"><div class="label">Warning limit</div><div id="limit" class="value">500 g</div></div>
+    <div class="card tile"><div class="label">Total logged</div><div id="total" class="value">0 g</div></div>
+    <div class="card tile"><div class="label">Entries</div><div id="count" class="value">0</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Recent readings against the limit</h2>
+    <p class="hint">Last 20 readings, oldest on the left. Red bars are over the limit.</p>
+    <div id="chartBox"></div>
+  </div>
+
+  <div class="inputs">
+    <div class="card">
+      <h2>Log a reading (grams)</h2>
+      <p class="hint">Enter a weight from the scale, or try a value to see how the warning behaves.</p>
+      <div class="row">
+        <input type="text" id="studentInput" placeholder="Student user ID" maxlength="24" autocomplete="off" aria-label="Student user ID">
+        <input type="text" id="blockInput" placeholder="Hostel block (e.g. Block B)" maxlength="24" autocomplete="off" aria-label="Hostel block">
+      </div>
+      <div class="row">
+        <input type="number" id="gramsInput" placeholder="e.g. 650" min="0" step="0.1" inputmode="decimal" aria-label="Food waste in grams">
+        <button id="saveBtn" type="button">Save reading</button>
+      </div>
+      <p id="gramsMsg" class="msg"></p>
+    </div>
+    <div class="card">
+      <h2>Set the warning limit (grams)</h2>
+      <p class="hint">A reading above this value triggers the warning.</p>
+      <div class="row">
+        <input type="number" id="limitInput" placeholder="Limit in g" min="1" step="1" inputmode="numeric" aria-label="Warning limit in grams">
+        <button id="limitBtn" type="button">Update limit</button>
+      </div>
+      <p id="limitMsg" class="msg"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <h2>Stored waste log</h2>
+      <div class="actions">
+        <button id="copyBtn" class="slate" type="button">Copy CSV</button>
+        <button id="clearBtn" class="danger" type="button">Clear data</button>
+      </div>
+    </div>
+    <p id="logMsg" class="hint" aria-live="polite">Readings are saved in the backend database and shared across devices. Use Edit at the end of any row to change student name/ID or hostel block.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Time</th><th>Student ID</th><th>Hostel block</th><th>Waste (g)</th><th>Limit (g)</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div id="empty" class="empty" hidden>No readings yet. Log one above.</div>
+  </div>
+</div>
+
+
+<script>
+  var logs = [];
+  var limit = 500;
+  var dismissed = false;
+  var clearArmed = false;
+  var clearTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function fmt(n) { return (Math.round(Number(n) * 10) / 10).toString(); }
+
+  async function api(path, options) {
+    var response = await fetch("/api" + path, Object.assign({
+      headers: { "Content-Type": "application/json" }
+    }, options || {}));
+    var data = await response.json().catch(function () { return {}; });
+    if (!response.ok) throw new Error(data.error || "Request failed");
+    return data;
+  }
+
+  async function loadDashboard() {
+    try {
+      var data = await api("/dashboard");
+      logs = data.logs || [];
+      limit = Number(data.limit) || 500;
+      render();
+      $("logMsg").textContent = "Connected to the backend database. Readings are shared across devices using this server.";
+    } catch (err) {
+      $("banner").className = "banner warn";
+      $("bannerText").textContent = "Backend connection failed. Start the server and refresh this page.";
+      $("logMsg").textContent = err.message;
+    }
+  }
+
+  async function addReading(g, student, block) {
+    await api("/readings", {
+      method: "POST",
+      body: JSON.stringify({ grams: g, student: student, block: block })
+    });
+    dismissed = false;
+    await loadDashboard();
+  }
+
+  $("saveBtn").onclick = async function () {
+    var student = $("studentInput").value.trim();
+    var block = $("blockInput").value.trim();
+    var v = $("gramsInput").value;
+    var n = Number(v);
+    if (!student) { $("gramsMsg").textContent = "Enter your student user ID."; $("studentInput").focus(); return; }
+    if (!block) { $("gramsMsg").textContent = "Enter your hostel block."; $("blockInput").focus(); return; }
+    if (v === "" || !Number.isFinite(n) || n < 0) { $("gramsMsg").textContent = "Enter a weight of 0 g or more."; return; }
+    $("gramsMsg").textContent = "Saving...";
+    try {
+      await addReading(n, student, block);
+      $("gramsMsg").textContent = "Reading saved to the database.";
+      $("gramsInput").value = "";
+    } catch (err) { $("gramsMsg").textContent = err.message; }
+  };
+  $("gramsInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("saveBtn").click(); });
+
+  $("limitBtn").onclick = async function () {
+    var n = Number($("limitInput").value);
+    if (!Number.isFinite(n) || n <= 0) { $("limitMsg").textContent = "Enter a limit greater than 0 g."; return; }
+    $("limitMsg").textContent = "Updating...";
+    try {
+      var data = await api("/limit", { method: "PUT", body: JSON.stringify({ limit: n }) });
+      limit = data.limit;
+      dismissed = false;
+      await loadDashboard();
+      $("limitMsg").textContent = "Warning limit updated.";
+    } catch (err) { $("limitMsg").textContent = err.message; }
+  };
+  $("limitInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("limitBtn").click(); });
+
+  $("dismissBtn").onclick = function () { dismissed = true; render(); };
+
+  $("clearBtn").onclick = async function () {
+    if (!clearArmed) {
+      clearArmed = true;
+      $("clearBtn").textContent = "Click again to delete all";
+      clearTimer = setTimeout(disarm, 4000);
+      return;
+    }
+    disarm();
+    try {
+      await api("/readings", { method: "DELETE" });
+      dismissed = false;
+      await loadDashboard();
+      $("logMsg").textContent = "All readings deleted from the database.";
+    } catch (err) { $("logMsg").textContent = err.message; }
+  };
+  function disarm() { clearArmed = false; clearTimeout(clearTimer); $("clearBtn").textContent = "Clear data"; }
+
+  $("copyBtn").onclick = function () {
+    if (!logs.length) { $("logMsg").textContent = "No readings to copy yet."; return; }
+    var csv = "Timestamp,Student_ID,Hostel_Block,Waste_Grams,Limit_Grams,Warning\n" + logs.map(function (r) {
+      return '"' + new Date(r.ts).toLocaleString() + '","' + String(r.student || "").replace(/"/g, '""') + '","' + String(r.block || "").replace(/"/g, '""') + '",' + r.grams + "," + r.thr + "," + (r.grams > r.thr ? "YES" : "NO");
+    }).join("\n");
+    navigator.clipboard.writeText(csv).then(
+      function () { $("logMsg").textContent = "CSV copied. Paste it into a spreadsheet."; },
+      function () { $("logMsg").textContent = "Copy was blocked by the browser."; }
+    );
+  };
+
+  function niceMax(v) {
+    var p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1))));
+    var m = [1, 2, 2.5, 5, 10].find(function (s) { return s * p >= v; });
+    return m * p;
+  }
+
+  function drawChart() {
+    var data = logs.slice(0, 20).reverse();
+    if (!data.length) { $("chartBox").innerHTML = '<div class="empty">The chart appears after the first reading.</div>'; return; }
+    var W = 640, H = 230, L = 46, R = 12, T = 14, B = 26;
+    var pw = W - L - R, ph = H - T - B;
+    var maxVal = Math.max(limit * 1.15, Math.max.apply(null, data.map(function (d) { return d.grams; })) * 1.1);
+    var yMax = niceMax(maxVal);
+    var y = function (v) { return T + ph - (v / yMax) * ph; };
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Bar chart of the last ' + data.length + ' readings in grams against the ' + limit + ' g limit">';
+    [0, 0.5, 1].forEach(function (f) {
+      var v = yMax * f;
+      s += '<line class="gridline" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>';
+      s += '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + fmt(v) + '</text>';
+    });
+    var slot = pw / data.length, bw = Math.min(28, slot * 0.64);
+    data.forEach(function (d, i) {
+      var x = L + slot * i + (slot - bw) / 2, top = y(d.grams);
+      s += '<rect class="' + (d.grams > limit ? "bar-warn" : "bar-ok") + '" x="' + x + '" y="' + top + '" width="' + bw + '" height="' + Math.max(0, y(0) - top) + '" rx="2"/>';
+    });
+    var ly = y(limit);
+    s += '<line class="limit" x1="' + L + '" x2="' + (W - R) + '" y1="' + ly + '" y2="' + ly + '"/>';
+    s += '<text class="limit-label" x="' + (W - R) + '" y="' + (ly - 5) + '" text-anchor="end">Limit ' + fmt(limit) + ' g</text>';
+    s += '<text x="' + L + '" y="' + (H - 6) + '">Oldest</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">Latest</text>';
+    s += '</svg>';
+    $("chartBox").innerHTML = s;
+  }
+
+  function render() {
+    var latest = logs.length ? Number(logs[0].grams) : 0;
+    var total = logs.reduce(function (a, r) { return a + Number(r.grams || 0); }, 0);
+    var over = logs.length > 0 && latest > limit;
+
+    $("latest").textContent = fmt(latest) + " g";
+    $("latest").className = "value" + (over ? " danger" : "");
+    $("limit").textContent = fmt(limit) + " g";
+    $("total").textContent = fmt(total) + " g";
+    $("count").textContent = String(logs.length);
+    $("limitInput").value = limit;
+
+    var banner = $("banner");
+    if (over && !dismissed) {
+      banner.className = "banner warn";
+      var by = logs[0].student ? ", logged by " + logs[0].student + (logs[0].block ? " (" + logs[0].block + ")" : "") + "," : "";
+      $("bannerText").textContent = "Warning: food waste (" + fmt(latest) + " g)" + by + " is over the " + fmt(limit) + " g limit.";
+      $("dismissBtn").hidden = false;
+      banner.setAttribute("role", "alert");
+    } else if (over && dismissed) {
+      banner.className = "banner ok";
+      $("bannerText").textContent = "Warning dismissed. The latest reading (" + fmt(latest) + " g) is still over the limit.";
+      $("dismissBtn").hidden = true;
+      banner.setAttribute("role", "status");
+    } else {
+      banner.className = "banner ok";
+      $("bannerText").textContent = "System normal. Current food waste is within the limit.";
+      $("dismissBtn").hidden = true;
+      banner.setAttribute("role", "status");
+    }
+
+    var tbody = $("rows");
+    tbody.innerHTML = "";
+    logs.slice(0, 50).forEach(function (r) {
+      var isOver = Number(r.grams) > Number(r.thr);
+      var tr = document.createElement("tr");
+      var t = document.createElement("td"); t.textContent = new Date(r.ts).toLocaleString();
+      var g = document.createElement("td"); var st = document.createElement("strong"); st.textContent = fmt(r.grams) + " g"; g.appendChild(st);
+      var th = document.createElement("td"); th.textContent = fmt(r.thr) + " g";
+      var status = document.createElement("td"); var b = document.createElement("span");
+      b.className = "badge " + (isOver ? "warn" : "ok"); b.textContent = isOver ? "Warning" : "Normal"; status.appendChild(b);
+      var sid = document.createElement("td"); sid.textContent = r.student || "-";
+      var hb = document.createElement("td"); hb.textContent = r.block || "-";
+      tr.appendChild(t); tr.appendChild(sid); tr.appendChild(hb); tr.appendChild(g); tr.appendChild(th); tr.appendChild(status);
+      var action = document.createElement("td");
+      var editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "slate";
+      editBtn.textContent = "Edit";
+      editBtn.onclick = async function () {
+        var newStudent = prompt("Enter student name or ID:", r.student || "");
+        if (newStudent === null) return;
+        newStudent = newStudent.trim();
+        if (!newStudent) { alert("Student name/ID cannot be empty."); return; }
+        var newBlock = prompt("Enter hostel block:", r.block || "");
+        if (newBlock === null) return;
+        newBlock = newBlock.trim();
+        if (!newBlock) { alert("Hostel block cannot be empty."); return; }
+        try {
+          await api("/readings/" + encodeURIComponent(r.id), {
+            method: "PUT",
+            body: JSON.stringify({ student: newStudent, block: newBlock })
+          });
+          await loadDashboard();
+          $("logMsg").textContent = "Student name/ID and hostel block updated.";
+        } catch (err) { alert("Could not update reading: " + err.message); }
+      };
+      action.appendChild(editBtn);
+      tr.appendChild(action);
+      tbody.appendChild(tr);
+    });
+    $("empty").hidden = logs.length > 0;
+    drawChart();
+  }
+
+  loadDashboard();
+  // Refresh periodically so dashboards on other devices see new readings.
+  setInterval(loadDashboard, 10000);
+</script>
+
+
+</body></html>
